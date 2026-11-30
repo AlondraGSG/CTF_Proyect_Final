@@ -439,10 +439,12 @@ Perfil:
 Pods Activos en Minikube (`kubectl get pods`)
 
 Dashboards en Grafana 
+Grafana: Es una plataforma de visualización que se conecta a distintas bases de datos (como Prometheus o PostgreSQL) para crear paneles interactivos con gráficas y alertas en tiempo real.
 <img width="1917" height="881" alt="image" src="https://github.com/user-attachments/assets/30ebffee-3b66-490e-9a2c-9f717abcaafa" />
 <img width="1917" height="981" alt="image" src="https://github.com/user-attachments/assets/4593032e-fe1d-4a3e-a041-6bb7991f3a02" />
 
 RabbitMQ
+RabbitMQ: Es un agente de mensajería (message broker) que actúa como intermediario para enviar, encolar y distribuir mensajes entre distintas aplicaciones o microservicios de forma asíncrona.
 <img width="1917" height="325" alt="image" src="https://github.com/user-attachments/assets/539830be-a9e8-4a29-a28d-f7afe000c56e" />
 <img width="1917" height="937" alt="image" src="https://github.com/user-attachments/assets/ea1e8a3a-60b7-4429-b908-82e4b23a9af6" />
 <img width="1917" height="513" alt="image" src="https://github.com/user-attachments/assets/8c8e82f6-5814-4b57-b800-960714b1289b" />
@@ -451,6 +453,7 @@ RabbitMQ
 <img width="1917" height="645" alt="image" src="https://github.com/user-attachments/assets/21429fab-edf2-4bdb-a3f2-27f9d2b44358" />
 
 postgresSQL
+postgresSQL:base de datos de registros en nuestro sistema-
 <img width="1917" height="502" alt="image" src="https://github.com/user-attachments/assets/f93c0e3f-ef26-409d-af57-bfa8727a9b5e" />
 Autenticador:
 <img width="1917" height="701" alt="image" src="https://github.com/user-attachments/assets/2d6555e5-7294-47b5-a1ea-84e3dbda6144" />
@@ -464,25 +467,13 @@ notificaciones:
 <img width="1917" height="558" alt="image" src="https://github.com/user-attachments/assets/09f265b6-1d5e-4ba1-a6af-f9ef9b5afb7f" />
 
 Trazas Distribuidas en Jaeger
+Jaeger UI: Es la interfaz visual de Jaeger, una herramienta de rastreo distribuido (distributed tracing) que permite seguir el recorrido completo de una petición a través de varios microservicios para detectar cuellos de botella o errores.
 <img width="1917" height="927" alt="image" src="https://github.com/user-attachments/assets/48845d82-82ac-4fe8-bdd9-28110fde4853" />
 <img width="1917" height="650" alt="image" src="https://github.com/user-attachments/assets/aaa90701-7655-4671-a56c-760e1e9f1381" />
 
 prometheus
+Prometheus: Es un sistema de monitoreo que recolecta y almacena métricas numéricas (CPU, memoria, peticiones por segundo) en series temporales y dispara alertas si algo falla.
 <img width="1917" height="1015" alt="image" src="https://github.com/user-attachments/assets/3ea8cc4e-b231-4fbf-96dc-cdd1c8837526" />
-
-Prueba de Resiliencia / Chaos Engineering
-
-## Solución de Problemas Comunes
-
-* **Un Pod permanece en estado `PodInitializing` o `CrashLoopBackOff` al iniciar:**
-  Espera entre 60 y 90 segundos mientras PostgreSQL y RabbitMQ completan sus *health checks* iniciales y los microservicios aplican sus migraciones con Alembic. Verifica nuevamente con `kubectl get pods -n medicore`.
-<img width="487" height="241" alt="image" src="https://github.com/user-attachments/assets/8398e11d-bc90-4e9c-aa18-532dc6b42300" />
-
-* **El navegador no carga `http://localhost:8080/`:**
-  Comprueba que las ventanas minimizadas de `kubectl port-forward` sigan abiertas en segundo plano. Si se cerraron, vuelve a ejecutar el script de exposición de servicios.
-
-* **No se puede acceder desde otro dispositivo en la red local:**
-  Verifica que el Firewall de Windows permita conexiones entrantes en los puertos `8080`, `3000`, `16686` y `9090`, y confirma la IPv4 actual del equipo anfitrión.
 
 ## ⚠️Aviso Legal y Académico⚠️
 
