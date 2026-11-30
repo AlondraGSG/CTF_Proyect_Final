@@ -1,21 +1,17 @@
 # MediCore Appointments
 
-Agenda, disponibilidad y estados de las citas.
+Agenda, disponibilidad, solapamiento y estados de la cita.
 
 ## Estado
 
-Fase 2: aplicación FastAPI mínima.
+Fase 4: las reglas de horario siguen en el dominio. Con URL, el solapamiento también lo garantiza la exclusión `appointments_doctor_no_overlap`. El outbox publica los cambios de cita y la cola `appointments.directory` actualiza nombre y código si el paciente cambia. Crear una cita sigue consultando Auth y Patients por HTTP. Sin esas URLs la validación responde 503.
 
-| Ruta | Respuesta actual |
+| Ruta | Respuesta |
 |---|---|
-| `GET /health/live` | 200. El proceso está en marcha. |
-| `GET /health/ready` | 503. PostgreSQL todavía no está conectado. |
-
-No hay endpoints de negocio, modelos ni autenticación. Llegan en las fases 3 y 4.
+| `GET /health/live` | 200. |
+| `GET /health/ready` | 503 sin URL. 200 si PostgreSQL responde. |
 
 ## Pruebas
-
-Desde `backend/appointments-service`, con el entorno virtual de `backend/.venv` creado:
 
 ```powershell
 ..\.venv\Scripts\python -m pytest
@@ -23,4 +19,6 @@ Desde `backend/appointments-service`, con el entorno virtual de `backend/.venv` 
 
 ## Contenedor
 
-El `Dockerfile` corresponde a este esqueleto. Su construcción se valida en la fase 7, junto con Docker Compose.
+Desde `backend/`: `docker build -f appointments-service/Dockerfile .`
+
+La imagen se construye desde la raíz con `docker compose up --build`. El atajo de solo datos sigue en `infrastructure/docker/compose.data.yml`.

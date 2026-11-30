@@ -1,0 +1,167 @@
+name: Integración
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Ruff y pruebas unitarias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Dependencias
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Ruff
+        run: python -m ruff check backend
+      - name: Pruebas de cada servicio
+        env:
+          MEDICORE_ARGON_TEST: "1"
+        run: |
+          set -eu
+          for service in auth-service patients-service appointments-service medical-records-service notifications-service common; do
+            echo "== $service =="
+            (cd "backend/$service" && python -m pytest -q)
+          done
+
+  frontend:
+    name: ESLint, TypeScript y Vitest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b --pretty false
+      - run: npm test
+
+  integration:
+    name: PostgreSQL y RabbitMQ
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_PASSWORD: local-demo-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      rabbitmq:
+        image: rabbitmq:4.4.1
+        env:
+          RABBITMQ_DEFAULT_USER: medicore
+          RABBITMQ_DEFAULT_PASS: local-rabbit-password
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Dependencias
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Bases y roles
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import psycopg
+
+          sql = Path("infrastructure/docker/init-databases.sql").read_text(encoding="utf-8")
+          with psycopg.connect(
+              "postgresql://postgres:local-demo-password@127.0.0.1:5432/postgres",
+              autocommit=True,
+          ) as conn:
+              for statement in sql.split(";"):
+                  statement = statement.strip()
+                  if statement:
+                      conn.execute(statement)
+          PY
+      - name: Persistencia y outbox
+        working-directory: backend/appointments-service
+        env:
+          MEDICORE_INTEGRATION: "1"
+          MEDICORE_ARGON_TEST: "1"
+        run: python -m pytest -q tests/test_persistence.py
+
+  images:
+    name: Imagen ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: auth
+            file: backend/auth-service/Dockerfile
+            context: backend
+          - name: patients
+            file: backend/patients-service/Dockerfile
+            context: backend
+          - name: appointments
+            file: backend/appointments-service/Dockerfile
+            context: backend
+          - name: records
+            file: backend/medical-records-service/Dockerfile
+            context: backend
+          - name: notifications
+            file: backend/notifications-service/Dockerfile
+            context: backend
+          - name: frontend
+            file: frontend/Dockerfile
+            context: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir
+        run: docker build -f "${{ matrix.file }}" -t "medicore-${{ matrix.name }}:ci" "${{ matrix.context }}"
+      - name: Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.76.2 image \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0 \
+            "medicore-${{ matrix.name }}:ci"
+      - name: Publicar en GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          owner="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          image="ghcr.io/${owner}/medicore-${{ matrix.name }}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "medicore-${{ matrix.name }}:ci" "${image}:${{ github.sha }}"
+          docker tag "medicore-${{ matrix.name }}:ci" "${image}:latest"
+          docker push "${image}:${{ github.sha }}"
+          docker push "${image}:latest"

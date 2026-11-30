@@ -1,0 +1,17 @@
+# Mata el contenedor de avisos. El Deployment lo reinicia.
+# Borrar este recurso después de medir.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: notifications-container-kill
+  namespace: medicore
+spec:
+  action: container-kill
+  mode: one
+  containerNames:
+    - notifications
+  selector:
+    namespaces:
+      - medicore
+    labelSelectors:
+      app: notifications

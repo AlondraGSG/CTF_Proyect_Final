@@ -4,18 +4,17 @@ Autenticación, usuarios, roles y perfil profesional del médico.
 
 ## Estado
 
-Fase 2: aplicación FastAPI mínima.
+Fase 4: con `AUTH_DATABASE_URL`, Alembic prepara `medicore_auth` y siembra los tres usuarios si la tabla está vacía. Sin esa URL, el estado sigue en memoria y se reinicia en las pruebas.
 
-| Ruta | Respuesta actual |
+| Ruta | Respuesta |
 |---|---|
 | `GET /health/live` | 200. El proceso está en marcha. |
-| `GET /health/ready` | 503. PostgreSQL todavía no está conectado. |
-
-No hay endpoints de negocio, modelos ni autenticación. Llegan en las fases 3 y 4.
+| `GET /health/ready` | 503 sin URL. 200 si PostgreSQL responde. |
+| `POST /auth/login` y el resto de `docs/api-documentation.md` | Memoria o `medicore_auth`, según la URL. |
 
 ## Pruebas
 
-Desde `backend/auth-service`, con el entorno virtual de `backend/.venv` creado:
+Desde `backend/auth-service`, con el entorno virtual de `backend/.venv`:
 
 ```powershell
 ..\.venv\Scripts\python -m pytest
@@ -23,4 +22,10 @@ Desde `backend/auth-service`, con el entorno virtual de `backend/.venv` creado:
 
 ## Contenedor
 
-El `Dockerfile` corresponde a este esqueleto. Su construcción se valida en la fase 7, junto con Docker Compose.
+El contexto de construcción es `backend/`:
+
+```powershell
+docker build -f auth-service/Dockerfile .
+```
+
+La imagen se construye desde la raíz con `docker compose up --build`.

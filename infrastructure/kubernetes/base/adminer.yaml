@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adminer
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adminer
+  template:
+    metadata:
+      labels:
+        app: adminer
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: adminer
+          image: adminer:5
+          env:
+            - name: ADMINER_DEFAULT_SERVER
+              value: postgres
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: plugin
+              mountPath: /var/www/html/plugins-enabled/postgres-default.php
+              subPath: postgres-default.php
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      volumes:
+        - name: plugin
+          configMap:
+            name: adminer-plugin
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adminer
+  namespace: medicore
+spec:
+  selector:
+    app: adminer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

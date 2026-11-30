@@ -1,6 +1,6 @@
 # Arquitectura de MediCore
 
-Estado: diseño aprobado al cerrar la fase 1 e iniciar la fase 2. Este documento describe decisiones, no un sistema ya construido. La implementación de negocio empieza en la fase 3.
+Estado: diseño aprobado. La fase 4 persiste en PostgreSQL y publica eventos cuando las URLs están definidas. La frase siguiente describe el sistema completo, no un despliegue de la plataforma.
 
 MediCore es una aplicación de demostración para las operaciones básicas de una clínica: usuarios, pacientes, citas y expedientes. Los datos son ficticios.
 
@@ -48,7 +48,7 @@ flowchart LR
 | TLS | El navegador entra por HTTPS en Nginx. Entre contenedores, HTTP en la red interna. |
 | Python | 3.14, alineado con el intérprete local. FastAPI 0.165 exige Python 3.11 o superior. |
 | Orquestación local | Docker Compose en la fase 7. Minikube 1.39 con Kubernetes 1.37 en la fase 9. |
-| Caos | Chaos Mesh 2.8.8, compatible con Kubernetes 1.35 a 1.37. Los experimentos no se aplican al arrancar. |
+| Caos | Chaos Mesh 2.8.8 instalado en el Minikube local, namespace `chaos-mesh`. Los experimentos no se aplican al arrancar. |
 
 ## Servicios
 
@@ -70,7 +70,7 @@ La agenda usa bloques de 30 minutos, de lunes a viernes, entre las 08:00 y las 1
 
 Estados de cita: `PENDING`, `CONFIRMED`, `COMPLETED`, `CANCELLED`.
 
-## Contratos HTTP previstos
+## Contratos HTTP
 
 El prefijo público es `/api`. El servicio escucha la ruta sin ese prefijo. `/internal` existe solo en la red de Docker o del clúster.
 
@@ -82,9 +82,9 @@ El prefijo público es `/api`. El servicio escucha la ruta sin ese prefijo. `/in
 | `/api/medical-records/` | Medical Records |
 | `/api/notifications/` | Notifications |
 
-El detalle de cada ruta está en `docs/api-documentation.md`. Ninguna ruta de negocio está implementada.
+El detalle de cada ruta está en `docs/api-documentation.md`. Sin URL de base responden en memoria. Con URL, Alembic aplica la revisión `001` y el estado queda en PostgreSQL.
 
-## Eventos previstos
+## Eventos
 
 Exchange topic `medicore.events`.
 
@@ -95,7 +95,7 @@ Exchange topic `medicore.events`.
 | `appointment.confirmed`, `appointment.completed` | Appointments | Notifications y Records |
 | `medical_record.created` | Records | Notifications |
 
-La carga útil lleva identificadores, estado y horario. No lleva notas clínicas. Cada consumidor registra `event_id` antes de aplicar el efecto. La cola de notificaciones tiene reintentos acotados y una dead-letter queue.
+La carga útil lleva identificadores, estado, horario y `recipient_ids`. No lleva notas clínicas. El cambio de negocio y la fila outbox se confirman en la misma transacción. El relay publica después. Un `event_id` repetido no vuelve a aplicar el efecto. Cada cola tiene tres reintentos y una dead-letter en `medicore.events.dlx`. Las colas son `notifications.events`, `records.access` y `appointments.directory`.
 
 ## Versiones fijadas
 
@@ -109,16 +109,16 @@ La carga útil lleva identificadores, estado y horario. No lleva notas clínicas
 | psycopg | 3.3.9 |
 | PyJWT | 2.15.1 |
 | argon2-cffi | 25.1.0 |
-| PostgreSQL | 18.7, todavía no desplegado |
+| PostgreSQL | 18.7, en `docker-compose.yml` y en `compose.data.yml` |
 | Node.js | 26.13.1 LTS |
 | React | 19.3.1 |
 | TypeScript | 6.0.3. La 7.0.2 existe, y typescript-eslint 8.74 la rechaza. |
 | Vite | 8.4.0 |
 | Tailwind CSS | 4.3.5 |
 | React Router | 7.18.7 |
-| RabbitMQ | 4.4.1, todavía no desplegado |
+| RabbitMQ | 4.4.1, en `docker-compose.yml` y en `compose.data.yml` |
 | Nginx | 1.30 Alpine en la imagen del frontend |
-| Minikube | 1.39.0, todavía no usado |
+| Minikube | 1.39.0, clúster local con Kubernetes 1.37.0 |
 | Kubernetes | 1.37 |
 | Chaos Mesh | 2.8.8 |
 | Prometheus | 3.16.0 |
@@ -130,4 +130,8 @@ PostgreSQL 19 estaba en candidata de lanzamiento cuando se eligió la línea 18.
 
 ## Qué hay en el código hoy
 
-Cada servicio expone la vida del proceso y declara que su base no está configurada. `backend/common` solo publica la versión `0.1.0`. El frontend muestra el logotipo y la paleta. Esa es toda la conducta ejecutable de la fase 2.
+Los cinco servicios responden sus rutas de negocio y vuelven a comprobar el rol en cada llamada. Auth firma con RS256 y guarda el refresh hasheado. El resto verifica con la clave pública. Citas y expedientes consultan a Auth y Patients por HTTP cuando `AUTH_BASE_URL` y `PATIENTS_BASE_URL` están definidas.
+
+Sin `*_DATABASE_URL` el estado sigue en memoria y `GET /health/ready` responde 503 con `checks.database = not_configured`. Con la URL, ready consulta `SELECT 1`. Los hilos de relay y de consumo arrancan solo si además existe `RABBITMQ_URL`. Los logs JSON salen por la salida estándar y omiten contraseñas, tokens y texto clínico. En Minikube, `OTEL_EXPORTER_OTLP_ENDPOINT` apunta al collector y las trazas llegan a Jaeger. Prometheus guarda las métricas de spans y de cAdvisor. Grafana muestra el tablero MediCore. Compose no arranca ese stack.
+
+El navegador entra por el Nginx del Compose. Ese gateway reenvía la interfaz al contenedor del frontend y `/api` a los cinco servicios. Con `AUTH_BASE_URL`, la operación vuelve a leer el rol en Auth. `scripts/dev-gateway.ps1` y Vite en el puerto 5173 quedan como atajos de desarrollo.

@@ -1,16 +1,13 @@
 # medicore-common
 
-Biblioteca interna que compartirán los cinco servicios.
+Biblioteca interna de los cinco servicios. Versión `0.3.0`.
 
-## Estado
+## Qué hace
 
-Fase 2: el paquete existe y publica `__version__`. Todavía no verifica tokens ni formatea errores.
+- Firma y verificación local de JWT RS256.
+- Errores `application/problem+json`.
+- Redacción de contraseñas, tokens y texto clínico antes de un log.
+- Arranque de OpenTelemetry. Exporta solo cuando `OTEL_EXPORTER_OTLP_ENDPOINT` tiene valor.
+- Conexión PostgreSQL, Alembic, outbox y consumidores de RabbitMQ.
 
-## Previsto para la fase 3
-
-- Verificación local de JWT RS256.
-- Esquema común de errores `application/problem+json`.
-- Logger JSON que omite contraseñas, tokens y texto clínico.
-- Arranque de OpenTelemetry.
-
-Los servicios la instalarán en su imagen. No es un proceso independiente.
+Los servicios la cargan por `PYTHONPATH`. No es un proceso independiente. El collector y los tableros llegan en la fase 10.

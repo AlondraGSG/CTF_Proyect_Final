@@ -1,1 +1,1 @@
-Configuración de Prometheus. Se escribe en la fase 10.
+`prometheus.yml` raspa las métricas de spans del collector, las métricas internas del collector y cAdvisor del nodo a través del API server.

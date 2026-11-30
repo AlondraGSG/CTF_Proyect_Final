@@ -1,10 +1,10 @@
 # Observabilidad
 
-Carpetas reservadas:
+La configuración que usa el clúster está aquí y se copia a `infrastructure/kubernetes/base/files/` porque Kustomize no lee carpetas padre.
 
-- `prometheus/`
-- `grafana/`
-- `jaeger/`
-- `otel/`
+- `otel/collector.yaml` — collector 0.166.0.
+- `prometheus/prometheus.yml` — Prometheus 3.16.0.
+- `grafana/` — datasource, proveedor y tablero MediCore.
+- `jaeger/` — Jaeger 2.23.0 arranca con la configuración all-in-one de la imagen. No hace falta un archivo propio.
 
-La fase 10 añade la configuración y comprueba métricas, logs y trazas. Hoy no hay un colector en ejecución. El diseño está en `docs/monitoring.md`.
+El despliegue vive en `infrastructure/kubernetes/base/observability.yaml`. Compose no levanta este stack. El detalle y la comprobación están en `docs/monitoring.md`.

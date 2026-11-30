@@ -1,5 +1,5 @@
 # Migraciones de notifications-service
 
-Alembic se inicializa en la fase 4, cuando exista la base de datos de este servicio.
+La revisión `001_notifications` crea avisos, con unicidad de `event_id` y destinatario, y eventos procesados.
 
 Hasta entonces esta carpeta solo reserva el lugar de las migraciones. No hay esquema que aplicar.

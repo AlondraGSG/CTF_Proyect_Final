@@ -1,12 +1,12 @@
 # Frontend MediCore
 
-Interfaz React, TypeScript y Vite. En la fase 2 muestra una pantalla de esqueleto con el logotipo oficial y los colores medidos de esa imagen.
+Interfaz React, TypeScript y Tailwind. Cubre login, inicio, pacientes, médicos, citas, expedientes, avisos, usuarios y perfil. Los indicadores salen de las API. El menú oculta lo que el rol no puede abrir.
 
 ## Estado
 
-Instalado y comprobable en local: compilación, prueba de la paleta y lint. Las páginas de producto (login, dashboard, pacientes, citas, expedientes) llegan en la fase 5.
+La tipografía es DM Sans, empaquetada con la aplicación. El símbolo de la interfaz es el recorte `medicore-logo.png`. El JPEG original no se modificó.
 
-El `Dockerfile` sirve el build estático. Su construcción se valida en la fase 7. El gateway de APIs es otro Nginx y vive en `infrastructure/nginx`.
+El `Dockerfile` sirve el build estático y ya se construyó con el Compose de la raíz. El gateway de APIs es otro Nginx y vive en `infrastructure/nginx`.
 
 ## Comandos
 
@@ -18,4 +18,4 @@ npm run build
 npm run dev
 ```
 
-Node.js 26 LTS. La versión queda registrada en `.nvmrc` y en `package-lock.json`.
+Antes de `npm run dev`, `frontend/scripts/dev-apis.ps1` levanta las cinco API en los puertos 8010 a 8014. Node.js 26 LTS. La versión queda registrada en `.nvmrc` y en `package-lock.json`.

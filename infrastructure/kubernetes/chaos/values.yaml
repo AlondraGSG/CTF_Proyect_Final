@@ -1,0 +1,13 @@
+# Instalación local con Helm 3.17.4, chart chaos-mesh 2.8.8.
+# No forma parte de kubectl apply -k infrastructure/kubernetes/base.
+# Minikube con el driver docker usa containerd.
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+dashboard:
+  create: false
+dnsServer:
+  create: false
+# El chart usa gcr.io/google-containers/pause:latest para pod-failure.
+# En este nodo esa imagen no existe y la política es Never, así que kubelet
+# reinicia el contenedor. No se cambió la instalación ya desplegada.

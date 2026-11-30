@@ -4,24 +4,33 @@ Sistema web de gestión de una clínica de demostración, organizado en microser
 
 ## Estado
 
-Fase 2 terminada en el repositorio: estructura, configuración, documentación de diseño y comprobaciones del esqueleto.
+Fase 12 terminada en el Minikube local: Chaos Mesh 2.8.8 instalado y cinco experimentos medidos y retirados. La publicación en GHCR y el despliegue remoto siguen sin ejecutarse.
 
 | Fase | Estado |
 |---|---|
 | 1. Arquitectura | Aprobada. El diseño queda en `docs/architecture.md`. |
 | 2. Esqueleto | Hecha. Carpetas, dependencias fijadas, salud de los servicios y pantalla inicial. |
-| 3. Backend | Pendiente. |
-| 4. Datos y mensajería | Pendiente. |
-| 5. Frontend y marca completa | Pendiente. El logotipo original ya está copiado, sin rediseño. |
-| 6 a 13 | Pendientes. |
+| 3. Backend | Hecha. Login, pacientes, citas, expedientes y avisos, con validación y permisos. |
+| 4. Datos y mensajería | Hecha. PostgreSQL 18.7, una base por servicio, Alembic y RabbitMQ 4.4.1. |
+| 5. Frontend y marca completa | Hecha. Pantallas, gráficas con datos de API y logotipo recortado. |
+| 6. Integración | Hecha. Nginx, flujos por el gateway y persistencia comprobada. |
+| 7. Docker Compose | Hecha. Imágenes construidas y la plataforma arranca con un comando. |
+| 8. Seguridad | Hecha. Rol vigente, Argon2, auditoría y logs sin texto clínico. |
+| 9. Minikube | Hecha. Manifiestos aplicados, pods listos, escala y volumen comprobados. |
+| 10. Observabilidad | Hecha. Collector, Jaeger, Prometheus y Grafana en el clúster, con trazas, métricas y logs comprobados. |
+| 11. CI/CD | Hecha en el repositorio. Lint, pruebas unitarias, integración, imágenes y Trivy están en `.github/workflows/ci.yml`. GHCR y el despliegue no se han ejecutado. |
+| 12. Chaos Engineering | Hecha en el Minikube local. Chaos Mesh 2.8.8 instalado, cinco experimentos medidos y borrados. El detalle está en `docs/chaos-engineering.md`. |
+| 13 | Pendiente. |
 
 Lo que responde hoy:
 
 - `GET /health/live` de cada servicio devuelve 200.
-- `GET /health/ready` devuelve 503 porque PostgreSQL todavía no está conectado.
-- El frontend compila y muestra el logotipo oficial sobre la paleta medida.
+- `GET /health/ready` devuelve 503 con `database=not_configured` si la URL de ese servicio está vacía. Con la URL y Postgres accesible responde 200 y `storage=postgresql`.
+- Auth inicia sesión con los tres usuarios de demostración, emite JWT RS256 y rota el refresh.
+- Patients, Appointments, Medical Records y Notifications exponen las rutas de `docs/api-documentation.md`.
+- El navegador entra por Nginx en http://127.0.0.1:8080/ y, desde otro dispositivo de la red local, por el puerto 8080 de esta PC. HTTPS local sigue en el puerto 8443, solo en esta máquina, con un certificado no confiable. Con el clúster en marcha, Grafana, Jaeger, Prometheus, Adminer, RabbitMQ y PostgreSQL también se abren en la IPv4 de esta PC para la subred local. Los puertos están en `docs/arranque.md`.
 
-Lo que todavía no existe: login, pacientes, citas, expedientes, notificaciones, Docker Compose en marcha, Kubernetes, observabilidad y la presentación.
+`docker compose up --build -d` es el arranque de la plataforma sin observabilidad. Con Minikube encendido el camino es `docs/arranque.md`. El collector, Jaeger, Prometheus y Grafana corren solo en el clúster.
 
 ## Ajuste respecto del diseño
 
@@ -33,20 +42,20 @@ La propuesta fijaba Python 3.13. Esta laptop tiene CPython 3.14.4 y FastAPI 0.16
 medicore/
 ├── frontend/                  Interfaz React
 ├── backend/
-│   ├── common/                Biblioteca interna, todavía sin JWT
+│   ├── common/                JWT, errores, log JSON y arranque de trazas
 │   ├── auth-service/
 │   ├── patients-service/
 │   ├── appointments-service/
 │   ├── medical-records-service/
 │   └── notifications-service/
 ├── infrastructure/            Reservado para Nginx, Compose y Kubernetes
-├── monitoring/                Reservado para Prometheus, Grafana, Jaeger y OpenTelemetry
+├── monitoring/                Collector, Prometheus, Grafana y nota de Jaeger
 ├── tests/                     Reservado para integración y E2E
 ├── docs/                      Diseño aprobado e estado real
 └── presentation/              La PPTX se genera en la fase 13 con evidencias reales
 ```
 
-`docker-compose.yml` no está en esta fase. Un compose a medias parecería un sistema desplegable. Se añade en la fase 7, cuando los servicios tengan persistencia y gateway.
+`docker-compose.yml` levanta la plataforma de la fase 7. La observabilidad está en los manifiestos de Kubernetes.
 
 ## Requisitos de la fase 2
 
@@ -82,29 +91,20 @@ foreach ($service in $services) {
 backend\.venv\Scripts\ruff check backend
 ```
 
-Frontend:
-
-```powershell
-cd frontend
-npm install
-npm test
-npm run lint
-npm run build
-npm run dev
-```
+Para abrir la clínica, seguir `docs/arranque.md`. Ese archivo se actualiza al cerrar cada fase.
 
 ## Documentación
 
 | Documento | Contenido en esta fase |
 |---|---|
-| `docs/architecture.md` | Diseño aprobado. |
-| `docs/api-documentation.md` | Contratos previstos, marcados como no implementados. |
-| `docs/deployment.md` | Procedimiento futuro. Nada se ha desplegado. |
-| `docs/security.md` | Controles decididos. Todavía no activos. |
-| `docs/monitoring.md` | Stack decidido. Todavía no instalado. |
-| `docs/chaos-engineering.md` | Escenarios. Ninguno ejecutado. |
-| `docs/branding.md` | Análisis del logotipo y lo que falta por derivar. |
+| `docs/arranque.md` | Pasos para levantar el sistema. Se actualiza al cerrar cada fase. |
+| `docs/api-documentation.md` | Rutas. Memoria si la URL está vacía; PostgreSQL si está definida. |
+| `docs/deployment.md` | Compose y Minikube en marcha, no a la vez. |
+| `docs/security.md` | Controles revisados en la fase 8. TLS interno y Secrets de Kubernetes siguen pendientes. |
+| `docs/monitoring.md` | Collector, Jaeger, Prometheus y Grafana en Minikube. |
+| `docs/chaos-engineering.md` | Cinco experimentos medidos en el Minikube local y ya retirados. |
+| `docs/branding.md` | Logotipo original, recorte y decisión sobre el fondo. |
 
 ## Identidad visual
 
-El archivo recibido se copió sin edición a `frontend/public/assets/brand/medicore-logo-original.jpg`. Las variantes PNG, el recorte y el favicon dedicado esperan a la fase 5.
+El archivo recibido se copió sin edición a `frontend/public/assets/brand/medicore-logo-original.jpg`. El recorte para la interfaz está en `medicore-logo.png` y el favicon en `medicore-favicon.png`. No hay variante oscura: el halo está horneado en el fondo claro.

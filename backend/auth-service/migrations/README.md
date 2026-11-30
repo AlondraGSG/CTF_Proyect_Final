@@ -1,5 +1,5 @@
 # Migraciones de auth-service
 
-Alembic se inicializa en la fase 4, cuando exista la base de datos de este servicio.
+La revisión `001_auth` crea usuarios, refresh y auditoría en `medicore_auth`.
 
 Hasta entonces esta carpeta solo reserva el lugar de las migraciones. No hay esquema que aplicar.

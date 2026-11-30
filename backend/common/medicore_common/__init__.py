@@ -1,7 +1,7 @@
 """Biblioteca compartida de MediCore.
 
-En la fase 2 solo declara la versión del paquete. La verificación JWT,
-el formato de error y el log JSON se añaden en la fase 3.
+Verificación JWT, errores `problem+json`, log JSON y arranque de OpenTelemetry.
+No es un proceso independiente.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.3.0"

@@ -1,21 +1,17 @@
 # MediCore Notifications
 
-Avisos internos producidos por eventos del sistema.
+Avisos del tablero. No envía correo ni SMS.
 
 ## Estado
 
-Fase 2: aplicación FastAPI mínima.
+Fase 4: cada persona consulta y marca sus avisos. La cola `notifications.events` crea un aviso por destinatario. La pareja evento y destinatario no se duplica.
 
-| Ruta | Respuesta actual |
+| Ruta | Respuesta |
 |---|---|
-| `GET /health/live` | 200. El proceso está en marcha. |
-| `GET /health/ready` | 503. PostgreSQL todavía no está conectado. |
-
-No hay endpoints de negocio, modelos ni autenticación. Llegan en las fases 3 y 4.
+| `GET /health/live` | 200. |
+| `GET /health/ready` | 503 sin URL. 200 si PostgreSQL responde. |
 
 ## Pruebas
-
-Desde `backend/notifications-service`, con el entorno virtual de `backend/.venv` creado:
 
 ```powershell
 ..\.venv\Scripts\python -m pytest
@@ -23,4 +19,6 @@ Desde `backend/notifications-service`, con el entorno virtual de `backend/.venv`
 
 ## Contenedor
 
-El `Dockerfile` corresponde a este esqueleto. Su construcción se valida en la fase 7, junto con Docker Compose.
+Desde `backend/`: `docker build -f notifications-service/Dockerfile .`
+
+La imagen se construye desde la raíz con `docker compose up --build`.

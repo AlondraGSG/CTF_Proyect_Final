@@ -1,5 +1,5 @@
 # Migraciones de medical-records-service
 
-Alembic se inicializa en la fase 4, cuando exista la base de datos de este servicio.
+La revisión `001_records` crea expediente, entradas, síntomas, diagnósticos, accesos, pendientes, auditoría, outbox y eventos procesados.
 
 Hasta entonces esta carpeta solo reserva el lugar de las migraciones. No hay esquema que aplicar.

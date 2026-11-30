@@ -1,0 +1,22 @@
+name: Despliegue
+
+# Manual y apagado. El job solo entra si el repositorio define la variable
+# MEDICORE_DEPLOY_ENABLED=true. Sin esa variable queda omitido. No hay clúster
+# remoto configurado: si alguien lo enciende, el paso termina en error a propósito.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cluster:
+    name: Clúster remoto
+    if: vars.MEDICORE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sin destino verificado
+        run: |
+          echo "No hay un clúster accesible ni un kubeconfig en este workflow."
+          exit 1

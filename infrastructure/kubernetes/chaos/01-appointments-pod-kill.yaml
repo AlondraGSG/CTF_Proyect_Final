@@ -1,0 +1,16 @@
+# Elimina un pod de citas. El Deployment debe crear otro.
+# Borrar este recurso después de medir. No se aplica con la base.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: appointments-pod-kill
+  namespace: medicore
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - medicore
+    labelSelectors:
+      app: appointments
+  gracePeriod: 0

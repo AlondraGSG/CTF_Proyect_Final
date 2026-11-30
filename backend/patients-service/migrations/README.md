@@ -1,5 +1,5 @@
 # Migraciones de patients-service
 
-Alembic se inicializa en la fase 4, cuando exista la base de datos de este servicio.
+La revisión `001_patients` crea pacientes, historial, outbox, la secuencia del código y el índice `pg_trgm`.
 
 Hasta entonces esta carpeta solo reserva el lugar de las migraciones. No hay esquema que aplicar.

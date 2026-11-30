@@ -1,0 +1,24 @@
+# Aísla el pod de citas del broker. La cita debe quedar en Postgres.
+# Borrar este recurso después de medir. La duración también retira el corte.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: appointments-rabbit-partition
+  namespace: medicore
+spec:
+  action: partition
+  mode: all
+  duration: 50s
+  selector:
+    namespaces:
+      - medicore
+    labelSelectors:
+      app: appointments
+  direction: both
+  target:
+    mode: all
+    selector:
+      namespaces:
+        - medicore
+      labelSelectors:
+        app: rabbitmq

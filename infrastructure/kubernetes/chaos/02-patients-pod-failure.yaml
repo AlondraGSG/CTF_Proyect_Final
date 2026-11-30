@@ -1,0 +1,16 @@
+# Deja el pod de pacientes sin responder. Duración acotada.
+# Borrar este recurso si la duración no alcanza para la medición.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: patients-pod-failure
+  namespace: medicore
+spec:
+  action: pod-failure
+  mode: all
+  duration: 90s
+  selector:
+    namespaces:
+      - medicore
+    labelSelectors:
+      app: patients

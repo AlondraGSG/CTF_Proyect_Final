@@ -1,0 +1,53 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - secret.yaml
+  - keys.yaml
+  - postgres.yaml
+  - rabbitmq.yaml
+  - auth.yaml
+  - patients.yaml
+  - appointments.yaml
+  - records.yaml
+  - notifications.yaml
+  - frontend.yaml
+  - gateway.yaml
+  - adminer.yaml
+  - observability.yaml
+configMapGenerator:
+  - name: postgres-init
+    namespace: medicore
+    files:
+      - 01-databases.sql=files/01-databases.sql
+  - name: gateway-nginx
+    namespace: medicore
+    files:
+      - nginx.conf=files/nginx.conf
+      - proxy_params.conf=files/proxy_params.conf
+  - name: otel-collector
+    namespace: medicore
+    files:
+      - collector.yaml=files/collector.yaml
+  - name: prometheus
+    namespace: medicore
+    files:
+      - prometheus.yml=files/prometheus.yml
+  - name: grafana-datasources
+    namespace: medicore
+    files:
+      - prometheus.yaml=files/grafana-datasource.yaml
+  - name: grafana-provider
+    namespace: medicore
+    files:
+      - provider.yaml=files/grafana-provider.yaml
+  - name: grafana-dashboard
+    namespace: medicore
+    files:
+      - medicore.json=files/medicore.json
+  - name: adminer-plugin
+    namespace: medicore
+    files:
+      - postgres-default.php=files/adminer-postgres.php
+generatorOptions:
+  disableNameSuffixHash: true

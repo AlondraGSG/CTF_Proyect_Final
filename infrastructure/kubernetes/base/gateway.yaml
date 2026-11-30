@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: wait-apis
+          image: busybox:1.36.1
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              until wget -q -O /dev/null http://auth:8000/health/ready \
+                && wget -q -O /dev/null http://patients:8000/health/ready \
+                && wget -q -O /dev/null http://appointments:8000/health/ready \
+                && wget -q -O /dev/null http://records:8000/health/ready \
+                && wget -q -O /dev/null http://notifications:8000/health/ready \
+                && wget -q -O /dev/null http://frontend/; do
+                sleep 2
+              done
+              until [ -s /keys/cert.pem ]; do sleep 1; done
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+      containers:
+        - name: gateway
+          image: nginx:1.30-alpine
+          ports:
+            - containerPort: 8080
+            - containerPort: 8443
+          volumeMounts:
+            - name: nginx
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: nginx
+              mountPath: /etc/nginx/proxy_params.conf
+              subPath: proxy_params.conf
+            - name: keys
+              mountPath: /etc/nginx/certs/cert.pem
+              subPath: cert.pem
+            - name: keys
+              mountPath: /etc/nginx/certs/key.pem
+              subPath: key.pem
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      volumes:
+        - name: nginx
+          configMap:
+            name: gateway-nginx
+        - name: keys
+          persistentVolumeClaim:
+            claimName: keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: medicore
+spec:
+  selector:
+    app: gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: https
+      port: 8443
+      targetPort: 8443
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: medicore
+  namespace: medicore
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: medicore.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 8080

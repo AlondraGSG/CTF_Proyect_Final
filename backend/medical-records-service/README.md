@@ -1,21 +1,17 @@
 # MediCore Medical Records
 
-Expedientes clínicos y autorización de acceso.
+Expediente, notas y autorización clínica. El recepcionista no lee contenido clínico. El administrador ve metadatos.
 
 ## Estado
 
-Fase 2: aplicación FastAPI mínima.
+Fase 4: expediente, entradas y concesiones. Con URL y `RABBITMQ_URL`, `records.access` concede lectura al médico de una cita confirmada o completada. Si el expediente aún no existe, el permiso queda pendiente.
 
-| Ruta | Respuesta actual |
+| Ruta | Respuesta |
 |---|---|
-| `GET /health/live` | 200. El proceso está en marcha. |
-| `GET /health/ready` | 503. PostgreSQL todavía no está conectado. |
-
-No hay endpoints de negocio, modelos ni autenticación. Llegan en las fases 3 y 4.
+| `GET /health/live` | 200. |
+| `GET /health/ready` | 503 sin URL. 200 si PostgreSQL responde. |
 
 ## Pruebas
-
-Desde `backend/medical-records-service`, con el entorno virtual de `backend/.venv` creado:
 
 ```powershell
 ..\.venv\Scripts\python -m pytest
@@ -23,4 +19,6 @@ Desde `backend/medical-records-service`, con el entorno virtual de `backend/.ven
 
 ## Contenedor
 
-El `Dockerfile` corresponde a este esqueleto. Su construcción se valida en la fase 7, junto con Docker Compose.
+Desde `backend/`: `docker build -f medical-records-service/Dockerfile .`
+
+La imagen se construye desde la raíz con `docker compose up --build`.

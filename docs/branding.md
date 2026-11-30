@@ -1,6 +1,6 @@
 # Identidad visual
 
-Estado: el original está conservado. Las variantes optimizadas todavía no se generan. Esa optimización pertenece a la fase 5 y se hará sin redibujar el símbolo.
+Estado: el original sigue intacto. La interfaz usa un recorte con el fondo claro. No hay variante oscura.
 
 ## Archivo original
 
@@ -8,7 +8,19 @@ Estado: el original está conservado. Las variantes optimizadas todavía no se g
 
 Es una copia byte a byte de la imagen entregada por el equipo. Formato JPEG, 1024×571 px. No se recortó, no se reescaló y no se le quitó el fondo.
 
-El símbolo es una M de trazos redondeados que se continúa en una cruz médica, con líneas y nodos de circuito. No incluye la palabra MediCore. El fondo claro está horneado en el JPEG: las esquinas miden entre `#F1F6F7` y `#F2F8F8`. La tinta ocupa cerca del 4,8 % del lienzo.
+El símbolo es una M de trazos redondeados que se continúa en una cruz médica, con líneas y nodos de circuito. No incluye la palabra MediCore.
+
+## Variantes
+
+| Archivo | Qué es |
+|---|---|
+| `medicore-logo.png` | Mismos píxeles, con los márgenes vacíos recortados. Fondo claro conservado. |
+| `medicore-logo-light.png` | La misma imagen, para superficies claras. |
+| `medicore-favicon.png` | El recorte centrado en un cuadrado de 64 px. |
+
+`frontend/scripts/optimize_logo.py` genera esas tres a partir del JPEG. No redibuja trazos.
+
+Se probó un fondo transparente. El halo claro está mezclado con el símbolo y el recorte dejó manchas blancas sobre fondo oscuro. Por eso no existe `medicore-logo-dark.png`. Una versión oscura pediría redibujar el halo, y eso no se hace sin autorización.
 
 ## Colores medidos
 
@@ -23,17 +35,8 @@ El símbolo es una M de trazos redondeados que se continúa en una cruz médica,
 | Texto derivado | `#1E333C` | Texto sobre blanco. No está en el JPEG; se oscureció para mejorar el contraste. |
 | Superficie | `#F4F8F8` | Fondo de la aplicación, cercano al fondo medido. |
 
-Esos hex también viven en `frontend/src/brand.ts`. La prueba `tests/brand.test.ts` fija los cuatro tokens principales.
+Esos hex también viven en `frontend/src/brand.ts`. La prueba `tests/brand.test.ts` fija los cuatro tokens principales. Éxito `#2F7D6D`, aviso `#C48A2A` y peligro `#B4454E` son estados, separados de la marca.
 
-## Variantes que faltan
+## Dónde aparece
 
-- `medicore-logo.png`, con márgenes vacíos recortados y proporción intacta.
-- `medicore-logo-light.png` y, si hace falta, `medicore-logo-dark.png`.
-- PNG con fondo transparente, solo si el degradado y el halo sobreviven.
-- `medicore-favicon.png`.
-
-Mientras no existan, la pestaña del navegador usa el JPEG original. Si una variante altera el símbolo, se detiene y se pide autorización.
-
-## Dónde aparecerá
-
-Login, barra lateral, carga inicial, página 404, documentación, presentación, README y favicon. En la fase 2 el JPEG ya se ve en la pantalla de esqueleto y en este repositorio. La tipografía autoalojada DM Sans queda para la fase 5. Hoy la interfaz usa Segoe UI y la pila sans-serif del sistema para no depender de una CDN.
+Login, barra lateral, carga inicial, página 404, este documento y el README. El favicon es `medicore-favicon.png`. La tipografía de la interfaz es DM Sans, autoalojada con `@fontsource/dm-sans`. La presentación académica sigue en la fase 13.

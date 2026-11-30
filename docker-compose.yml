@@ -1,0 +1,238 @@
+# Plataforma local. Prometheus, Grafana, Jaeger y el collector llegan en la fase 10.
+# Postgres y AMQP no salen del host. El visor Adminer es el perfil tools.
+
+name: medicore
+
+x-api-env: &api-env
+  RABBITMQ_URL: amqp://medicore:local-rabbit-password@rabbitmq:5672/
+  INTERNAL_SERVICE_TOKEN: local-internal-token
+  JWT_PUBLIC_KEY_PATH: /keys/public.pem
+  AUTH_BASE_URL: http://auth:8000
+  PATIENTS_BASE_URL: http://patients:8000
+  CLINIC_TIMEZONE: America/Mexico_City
+
+x-api-health: &api-health
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+  interval: 5s
+  timeout: 3s
+  retries: 12
+  start_period: 30s
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: local-demo-password
+      POSTGRES_DB: postgres
+    volumes:
+      - medicore-pg:/var/lib/postgresql
+      - ./infrastructure/docker/init-databases.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    environment:
+      RABBITMQ_DEFAULT_USER: medicore
+      RABBITMQ_DEFAULT_PASS: local-rabbit-password
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  jwt-keys:
+    image: alpine:3.22
+    volumes:
+      - jwt-keys:/keys
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        apk add --no-cache openssl
+        if [ ! -s /keys/private.pem ]; then
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /keys/private.pem
+          openssl pkey -in /keys/private.pem -pubout -out /keys/public.pem
+        fi
+        chmod 644 /keys/private.pem /keys/public.pem
+    restart: "no"
+
+  gateway-certs:
+    image: alpine:3.22
+    volumes:
+      - gateway-certs:/certs
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        apk add --no-cache openssl
+        if [ ! -s /certs/cert.pem ]; then
+          openssl req -x509 -nodes -newkey rsa:2048 -days 30 \
+            -keyout /certs/key.pem -out /certs/cert.pem \
+            -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+        fi
+        chmod 644 /certs/cert.pem /certs/key.pem
+    restart: "no"
+
+  auth:
+    build:
+      context: ./backend
+      dockerfile: auth-service/Dockerfile
+    environment:
+      <<: *api-env
+      AUTH_DATABASE_URL: postgresql+psycopg://medicore_auth:local-auth-password@postgres:5432/medicore_auth
+      JWT_PRIVATE_KEY_PATH: /keys/private.pem
+    volumes:
+      - jwt-keys:/keys:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jwt-keys:
+        condition: service_completed_successfully
+    healthcheck: *api-health
+    restart: unless-stopped
+
+  patients:
+    build:
+      context: ./backend
+      dockerfile: patients-service/Dockerfile
+    environment:
+      <<: *api-env
+      PATIENTS_DATABASE_URL: postgresql+psycopg://medicore_patients:local-patients-password@postgres:5432/medicore_patients
+    volumes:
+      - jwt-keys:/keys:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jwt-keys:
+        condition: service_completed_successfully
+    healthcheck: *api-health
+    restart: unless-stopped
+
+  appointments:
+    build:
+      context: ./backend
+      dockerfile: appointments-service/Dockerfile
+    environment:
+      <<: *api-env
+      APPOINTMENTS_DATABASE_URL: postgresql+psycopg://medicore_appointments:local-appointments-password@postgres:5432/medicore_appointments
+    volumes:
+      - jwt-keys:/keys:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jwt-keys:
+        condition: service_completed_successfully
+    healthcheck: *api-health
+    restart: unless-stopped
+
+  records:
+    build:
+      context: ./backend
+      dockerfile: medical-records-service/Dockerfile
+    environment:
+      <<: *api-env
+      RECORDS_DATABASE_URL: postgresql+psycopg://medicore_records:local-records-password@postgres:5432/medicore_records
+    volumes:
+      - jwt-keys:/keys:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jwt-keys:
+        condition: service_completed_successfully
+    healthcheck: *api-health
+    restart: unless-stopped
+
+  notifications:
+    build:
+      context: ./backend
+      dockerfile: notifications-service/Dockerfile
+    environment:
+      <<: *api-env
+      NOTIFICATIONS_DATABASE_URL: postgresql+psycopg://medicore_notifications:local-notifications-password@postgres:5432/medicore_notifications
+    volumes:
+      - jwt-keys:/keys:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jwt-keys:
+        condition: service_completed_successfully
+    healthcheck: *api-health
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.30-alpine
+    ports:
+      - "8080:8080"
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./infrastructure/nginx/nginx.compose.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
+      - gateway-certs:/etc/nginx/certs:ro
+    depends_on:
+      gateway-certs:
+        condition: service_completed_successfully
+      frontend:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      patients:
+        condition: service_healthy
+      appointments:
+        condition: service_healthy
+      records:
+        condition: service_healthy
+      notifications:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:5
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  medicore-pg:
+    name: medicore-platform-pg
+  jwt-keys:
+  gateway-certs:

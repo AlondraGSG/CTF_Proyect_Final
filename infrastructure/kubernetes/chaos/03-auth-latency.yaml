@@ -1,0 +1,22 @@
+# Suma 700 ms a la salida del pod de Auth.
+# 1500 ms superó la sonda de 1 s y el gateway de 10 s. 700 ms queda debajo.
+# Borrar este recurso después de medir. La duración también lo retira.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: auth-latency
+  namespace: medicore
+spec:
+  action: delay
+  mode: all
+  duration: 60s
+  selector:
+    namespaces:
+      - medicore
+    labelSelectors:
+      app: auth
+  delay:
+    latency: 700ms
+    correlation: "0"
+    jitter: 0ms
+  direction: to

@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: records
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: records
+  template:
+    metadata:
+      labels:
+        app: records
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: wait-keys
+          image: alpine:3.22
+          command: ["sh", "-c", "until [ -s /keys/public.pem ]; do sleep 1; done"]
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+        - name: wait-postgres
+          image: busybox:1.36.1
+          command: ["sh", "-c", "until nc -z postgres 5432; do sleep 2; done"]
+      containers:
+        - name: records
+          image: medicore-records:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: RECORDS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: medicore-app
+                  key: records-database-url
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: medicore-app
+                  key: rabbitmq-url
+            - name: INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: medicore-app
+                  key: internal-token
+            - name: JWT_PUBLIC_KEY_PATH
+              value: /keys/public.pem
+            - name: AUTH_BASE_URL
+              value: http://auth:8000
+            - name: PATIENTS_BASE_URL
+              value: http://patients:8000
+            - name: CLINIC_TIMEZONE
+              value: America/Mexico_City
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector:4318/v1/traces
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            periodSeconds: 10
+          startupProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            failureThreshold: 30
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 250m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: keys
+          persistentVolumeClaim:
+            claimName: keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: records
+  namespace: medicore
+spec:
+  selector:
+    app: records
+  ports:
+    - port: 8000
+      targetPort: 8000

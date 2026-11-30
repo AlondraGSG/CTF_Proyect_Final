@@ -1,27 +1,27 @@
 # Seguridad
 
-Estado: decisiones de diseño. Argon2, JWT, RBAC y la auditoría todavía no están en el código. La fase 8 los valida.
+Estado: revisada en la fase 8. Los controles de abajo están en el código y cubiertos por pruebas. TLS entre contenedores no se añadió: en esta laptop no hay una malla. En Kubernetes los valores ilustrativos están en el Secret `medicore-app`.
 
-## Controles decididos
+## Controles
 
-- Las contraseñas se guardarán solo como hash Argon2, con `argon2-cffi` 25.1.0.
-- El access token RS256 durará 15 minutos y no llevará datos clínicos.
-- El refresh será opaco, durará 7 días, se almacenará hasheado y rotará en cada uso.
-- Auth conservará la clave privada. Los demás servicios verificarán con la clave pública.
-- Un usuario no podrá cambiar su propio rol.
-- Las cuentas inactivas no podrán iniciar sesión.
-- Cada servicio volverá a autorizar la operación. Nginx no será la única barrera.
-- Las rutas `/internal` no se publicarán en el gateway.
-- Los logs JSON omitirán contraseñas, tokens, notas, síntomas y diagnósticos.
-- El administrador verá metadatos del expediente y no el contenido clínico.
-- El recepcionista no tendrá lectura clínica.
-- `.env` permanece fuera de Git. `.env.example` solo trae valores ilustrativos.
-- En Kubernetes los secretos irán en Secrets. Esos manifiestos todavía no existen.
+- Las contraseñas se guardan solo como hash Argon2id. El proceso usa los parámetros de la biblioteca. Las pruebas bajan el coste con `MEDICORE_ARGON_TEST=1`.
+- El access token RS256 dura 15 minutos y lleva sujeto, rol, emisión, caducidad y `jti`. No lleva datos clínicos.
+- El refresh es opaco, dura 7 días, se guarda hasheado y rota en cada uso. Presentar un refresh ya usado revoca la familia. Un cambio de rol revoca los refresh de esa cuenta.
+- Auth conserva la clave privada. En Compose está en el volumen `jwt-keys`, legible por el usuario de la API, y no se publica. Los demás servicios solo montan la misma carpeta para leer la clave pública.
+- Si `AUTH_BASE_URL` está definida, cada operación autorizada consulta `GET /internal/users/{id}` antes de seguir. Un rol distinto, una cuenta inactiva o Auth caído responden 401. Auth no se llama a sí mismo: lo comprueba en su base, porque una llamada al mismo proceso bloquearía el único worker.
+- Un usuario no puede cambiar su propio rol.
+- Nginx responde 404 en `/internal` y no valida el JWT. Cada servicio vuelve a autorizar la operación.
+- Las rutas `/internal` de los servicios exigen `X-Internal-Token`.
+- Los logs JSON llevan método, ruta, estado y duración. No copian el cuerpo. La auditoría guarda actor, acción e identificador, no la nota ni la contraseña.
+- El administrador ve metadatos del expediente y recibe 403 al pedir las notas. El recepcionista no entra a expedientes.
+- El navegador y las API salen del mismo origen. No hay cabecera de origen cruzado.
+- `.env` permanece fuera de Git. `.env.example` y el Compose solo traen valores ilustrativos.
 
-## Lo que ya queda protegido en el repositorio
+## Pruebas
 
-`.gitignore` excluye `.env`. No hay claves RSA, tokens ni contraseñas de un entorno real. Las contraseñas de demostración del ejemplo usan el dominio `medicore.example` y el texto `Medicore-*-Demo-2026`.
+`backend/common/tests/test_security.py` cubre el corte de rol y la ausencia de la nota en el log. Auth cubre el hash y la auditoría. Expedientes cubren el rol y que la auditoría no guarda la nota. Con el gateway en marcha:
 
-## Pendiente de prueba
-
-No hay pruebas de autenticación ni de permisos. Sería incorrecto tratar esta fase como una validación de seguridad.
+```powershell
+$env:MEDICORE_E2E = "1"
+backend\.venv\Scripts\python -m pytest -q tests\e2e\test_security.py
+```
