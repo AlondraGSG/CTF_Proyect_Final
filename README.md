@@ -151,20 +151,20 @@ medicore/
 
 Abre **Docker Desktop**, abre una terminal **PowerShell** en la carpeta raíz del proyecto y ejecuta:
 
-```
-# 1. Ir al directorio del proyecto
+
+* 1. Ir al directorio del proyecto
 cd C:\Users\CTF\OneDrive\Escritorio\medicore
 
-# 2. Iniciar el clúster de Minikube con driver Docker
+* 2. Iniciar el clúster de Minikube con driver Docker
 minikube start --driver=docker --kubernetes-version=v1.37.0
 
-# 3. Verificar que todos los pods estén listos (1/1 Running)
+* 3. Verificar que todos los pods estén listos (1/1 Running)
 kubectl get pods -n medicore
 
-# O esperar automáticamente hasta que todos estén listos:
+* 4. esperar automáticamente hasta que todos estén listos:
 kubectl wait --for=condition=ready pod --all -n medicore --timeout=180s
 
-```
+
 
 ### 2. Exponer los Servicios (Port-Forward)
 
