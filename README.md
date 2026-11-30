@@ -475,6 +475,9 @@ prometheus
 Prometheus: Es un sistema de monitoreo que recolecta y almacena métricas numéricas (CPU, memoria, peticiones por segundo) en series temporales y dispara alertas si algo falla.
 <img width="1917" height="1015" alt="image" src="https://github.com/user-attachments/assets/3ea8cc4e-b231-4fbf-96dc-cdd1c8837526" />
 
+## Video Demostrativo
+https://drive.google.com/drive/folders/1e08-Bjnf_ofXz7YuTltiJw54WAy1BRLm?usp=sharing
+
 ## ⚠️Aviso Legal y Académico⚠️
 
 * **Datos Ficticios:** Todos los pacientes, médicos, diagnósticos y credenciales incluidos en este repositorio son 100% ficticios y fueron generados exclusivamente con fines educativos y de demostración técnica.
