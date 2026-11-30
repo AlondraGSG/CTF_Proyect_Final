@@ -152,17 +152,21 @@ medicore/
 Abre **Docker Desktop**, abre una terminal **PowerShell** en la carpeta raíz del proyecto y ejecuta:
 
 
-* 1. Ir al directorio del proyecto
+* Ir al directorio del proyecto
 cd C:\Users\CTF\OneDrive\Escritorio\medicore
+<img width="507" height="105" alt="image" src="https://github.com/user-attachments/assets/5efb07c9-911d-42c6-913d-5a92c24460dc" />
 
-* 2. Iniciar el clúster de Minikube con driver Docker
+* Iniciar el clúster de Minikube con driver Docker
 minikube start --driver=docker --kubernetes-version=v1.37.0
+<img width="1097" height="420" alt="image" src="https://github.com/user-attachments/assets/b7d19d75-d4db-4eda-813e-c9a90d37529b" />
 
-* 3. Verificar que todos los pods estén listos (1/1 Running)
+* Verificar que todos los pods estén listos (1/1 Running)
 kubectl get pods -n medicore
+<img width="862" height="662" alt="image" src="https://github.com/user-attachments/assets/a131f2be-1081-4f87-b015-bf50904c0764" />
 
-* 4. esperar automáticamente hasta que todos estén listos:
+* esperar automáticamente hasta que todos estén listos:
 kubectl wait --for=condition=ready pod --all -n medicore --timeout=180s
+<img width="1131" height="326" alt="image" src="https://github.com/user-attachments/assets/399ed265-73a7-4f86-8e36-e3df5016ae9a" />
 
 
 
@@ -171,6 +175,8 @@ kubectl wait --for=condition=ready pod --all -n medicore --timeout=180s
 Una vez que todos los pods aparezcan en estado `Running`, ejecuta el siguiente bloque en PowerShell para habilitar el acceso local y en red (`0.0.0.0`) mediante ventanas minimizadas:
 
 ```
+minikube start --driver=docker --kubernetes-version=v1.37.0
+kubectl wait --for=condition=ready pod --all -n medicore --timeout=180s
 @(
   "svc/gateway 8080:8080",
   "svc/grafana 3000:3000",
@@ -187,8 +193,12 @@ Una vez que todos los pods aparezcan en estado `Running`, ejecuta el siguiente b
 }
 
 ```
+<img width="1100" height="971" alt="image" src="https://github.com/user-attachments/assets/313cff3f-226b-4954-be02-930329fb487c" />
+
 
 > **Nota:** Si necesitas acceder desde otro dispositivo conectado a la misma red local, consulta tu dirección IPv4 ejecutando `Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias ETH` (ejemplo en laboratorio: `192.168.1.8`) o utiliza `localhost` en tu misma máquina.
+<img width="896" height="918" alt="image" src="https://github.com/user-attachments/assets/af94d6af-4e66-45c5-9fb1-cc8c5be00f20" />
+> **Nota2:** si se apaga todo el sistema, falla el internet, etc,... hay que volver a verificar la direccion ip, ya que esta si no es estable puede cambiar y es necesario para poder iniciar los servicios.
 
 ### 3. Apagado Limpio del Clúster
 
@@ -349,26 +359,116 @@ Para validar la resiliencia del sistema en laboratorio local, se ejecutaron esce
 3. **Caída Temporal de Servicio:** Verificación de degradación elegante en la interfaz web mediante mensajes informativos al usuario sin afectar los módulos independientes.
 
 ## Galería y Evidencias de Ejecución
+### 0.Ip sin modificar/o anterior (que no funciona y se tiene que cambiar por el funcional)
+<img width="1067" height="791" alt="image" src="https://github.com/user-attachments/assets/55b55896-9610-4747-ada4-8c4a6442c4f5" />
 
 ### 1. Interfaz Clínica (Login y Dashboard Principal)
 
 Pantalla de Inicio de Sesión 
+<img width="1917" height="1012" alt="image" src="https://github.com/user-attachments/assets/1566fffe-c353-4c7f-8c82-c24f6eab7f8a" />
+
+<img width="1917" height="1010" alt="image" src="https://github.com/user-attachments/assets/f234d97e-bd31-493f-933f-818d817d2c5f" />
+
 
 Dashboard General y Métricas 
+<img width="1917" height="1020" alt="image" src="https://github.com/user-attachments/assets/7917941f-ecae-487b-8bc2-3237cec60cfe" />
 
-### 2. Gestión de Pacientes, Citas y Expedientes
+### 2. Gestión de:
+Opcion administrador:
+Medico
+<img width="1917" height="598" alt="image" src="https://github.com/user-attachments/assets/9b9239ce-a3d5-4734-a713-b3ad5ff22814" />
+
+Pacientes
+<img width="1917" height="593" alt="image" src="https://github.com/user-attachments/assets/ef93b7a3-ed5f-4a06-a1d6-bc47508ebe92" />
 
 Agenda de Citas Médicas
+<img width="1917" height="585" alt="image" src="https://github.com/user-attachments/assets/49b856bb-fad8-4af4-8f93-4bf357da3194" />
 
 Expediente Clínico (Vista Médico)
+<img width="1917" height="588" alt="image" src="https://github.com/user-attachments/assets/a11b39a1-d688-4806-a1b9-4774ddfad307" />
+
+Avisos
+<img width="1917" height="687" alt="image" src="https://github.com/user-attachments/assets/97c48054-7bdf-4bf8-afc5-73ab4ccde09a" />
+
+Usuarios
+<img width="1917" height="1006" alt="image" src="https://github.com/user-attachments/assets/63ab4e74-4cad-47c3-8b97-2c8b17a2bb16" />
+
+Avisos
+<img width="1917" height="1006" alt="image" src="https://github.com/user-attachments/assets/3623602e-3e8a-48d0-868e-4411fb71ff0c" />
+
+perfil
+<img width="1917" height="646" alt="image" src="https://github.com/user-attachments/assets/44712144-c60f-47f2-aa3e-ced70aca308f" />
+
+Opcion Medico:
+Inicio:
+<img width="1917" height="923" alt="image" src="https://github.com/user-attachments/assets/4a92be50-7ead-4a12-b746-1c5b9418e5fc" />
+
+Pacientes:
+<img width="1917" height="555" alt="image" src="https://github.com/user-attachments/assets/39844b67-d918-401a-bc1d-cf5c5aff1f60" />
+
+Citas:
+<img width="1917" height="515" alt="image" src="https://github.com/user-attachments/assets/34c42016-f487-4380-abe6-17c4d705d472" />
+
+Expedientes:
+<img width="1917" height="513" alt="image" src="https://github.com/user-attachments/assets/879441c7-5c8c-460a-a9e7-401862958ca4" />
+
+Avisos:
+<img width="1917" height="600" alt="image" src="https://github.com/user-attachments/assets/9de79852-9ab6-44cc-b763-67b642705999" />
+
+Perfil:
+<img width="1917" height="777" alt="image" src="https://github.com/user-attachments/assets/1c6c26fc-b245-4412-ac2a-27e71b0f8847" />
+
+Opcion Recepcion:
+Inicio:
+<img width="1917" height="850" alt="image" src="https://github.com/user-attachments/assets/e8a2869e-c141-4203-be63-a5714bfd08c8" />
+
+pacientes:
+<img width="1917" height="457" alt="image" src="https://github.com/user-attachments/assets/0bee5e5f-2f8c-42f8-a849-4c7b386eb267" />
+
+citas:
+<img width="1917" height="482" alt="image" src="https://github.com/user-attachments/assets/d3e46b17-2cfc-42b2-8e56-24c0d7c412c1" />
+
+Avisos:
+<img width="1917" height="482" alt="image" src="https://github.com/user-attachments/assets/85e27bcd-d77c-408b-a0bf-8401a8fb3748" />
+
+Perfil:
+<img width="1917" height="657" alt="image" src="https://github.com/user-attachments/assets/8b82b2bf-d7c7-42eb-b682-c56ade74d4ff" />
 
 ### 3. Infraestructura, Monitoreo y Pruebas de Resiliencia
 
 Pods Activos en Minikube (`kubectl get pods`)
 
 Dashboards en Grafana 
+<img width="1917" height="881" alt="image" src="https://github.com/user-attachments/assets/30ebffee-3b66-490e-9a2c-9f717abcaafa" />
+<img width="1917" height="981" alt="image" src="https://github.com/user-attachments/assets/4593032e-fe1d-4a3e-a041-6bb7991f3a02" />
+
+RabbitMQ
+<img width="1917" height="325" alt="image" src="https://github.com/user-attachments/assets/539830be-a9e8-4a29-a28d-f7afe000c56e" />
+<img width="1917" height="937" alt="image" src="https://github.com/user-attachments/assets/ea1e8a3a-60b7-4429-b908-82e4b23a9af6" />
+<img width="1917" height="513" alt="image" src="https://github.com/user-attachments/assets/8c8e82f6-5814-4b57-b800-960714b1289b" />
+<img width="1917" height="512" alt="image" src="https://github.com/user-attachments/assets/5662787b-216d-48d1-aacb-d9d98b797b5c" />
+<img width="1917" height="712" alt="image" src="https://github.com/user-attachments/assets/db50d80e-c8eb-434e-9351-5b732de1ffd7" />
+<img width="1917" height="645" alt="image" src="https://github.com/user-attachments/assets/21429fab-edf2-4bdb-a3f2-27f9d2b44358" />
+
+postgresSQL
+<img width="1917" height="502" alt="image" src="https://github.com/user-attachments/assets/f93c0e3f-ef26-409d-af57-bfa8727a9b5e" />
+Autenticador:
+<img width="1917" height="701" alt="image" src="https://github.com/user-attachments/assets/2d6555e5-7294-47b5-a1ea-84e3dbda6144" />
+pacientes:
+<img width="1917" height="1011" alt="image" src="https://github.com/user-attachments/assets/f4870b97-c959-4a45-ba0e-cfe7b51f6bd0" />
+citas:
+<img width="1917" height="1005" alt="image" src="https://github.com/user-attachments/assets/9a9fdb6d-f908-4e86-9649-f4867eab6c54" />
+expedientes:
+<img width="1917" height="990" alt="image" src="https://github.com/user-attachments/assets/482a5109-8c89-4318-889c-4d582c6cacbf" />
+notificaciones:
+<img width="1917" height="558" alt="image" src="https://github.com/user-attachments/assets/09f265b6-1d5e-4ba1-a6af-f9ef9b5afb7f" />
 
 Trazas Distribuidas en Jaeger
+<img width="1917" height="927" alt="image" src="https://github.com/user-attachments/assets/48845d82-82ac-4fe8-bdd9-28110fde4853" />
+<img width="1917" height="650" alt="image" src="https://github.com/user-attachments/assets/aaa90701-7655-4671-a56c-760e1e9f1381" />
+
+prometheus
+<img width="1917" height="1015" alt="image" src="https://github.com/user-attachments/assets/3ea8cc4e-b231-4fbf-96dc-cdd1c8837526" />
 
 Prueba de Resiliencia / Chaos Engineering
 
@@ -376,6 +476,7 @@ Prueba de Resiliencia / Chaos Engineering
 
 * **Un Pod permanece en estado `PodInitializing` o `CrashLoopBackOff` al iniciar:**
   Espera entre 60 y 90 segundos mientras PostgreSQL y RabbitMQ completan sus *health checks* iniciales y los microservicios aplican sus migraciones con Alembic. Verifica nuevamente con `kubectl get pods -n medicore`.
+<img width="487" height="241" alt="image" src="https://github.com/user-attachments/assets/8398e11d-bc90-4e9c-aa18-532dc6b42300" />
 
 * **El navegador no carga `http://localhost:8080/`:**
   Comprueba que las ventanas minimizadas de `kubectl port-forward` sigan abiertas en segundo plano. Si se cerraron, vuelve a ejecutar el script de exposición de servicios.
